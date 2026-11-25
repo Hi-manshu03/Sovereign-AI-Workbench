@@ -1,55 +1,95 @@
+
+# ==========================================
+# SIH 26117 - Sovereign AI Workbench
+# ==========================================
+
+# Python virtual environments
 .venv/
+venv/
+env/
+ENV/
 **/.venv/
+
+# Python cache and compiled files
 __pycache__/
 **/__pycache__/
 *.py[cod]
+*$py.class
 
+# Environment variables and secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+*.pem
+*.key
 
-.cache/
-**/.cache/
-cache/
-**/cache/
+# Test and coverage
 .pytest_cache/
-**/.pytest_cache/
-.ruff_cache/
-**/.ruff_cache/
-.mypy_cache/
-**/.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
 
+# Code quality and type checking
+.ruff_cache/
+.mypy_cache/
+.pytype/
+
+# Logs
 *.log
 logs/
 **/logs/
 
-data/
-**/data/
-uploads/
-**/uploads/
-generated/
-**/generated/
-*.generated.*
+# Runtime data and temporary files
+.cache/
+cache/
+tmp/
+temp/
 *.tmp
 *.temp
 *.bak
 *.orig
 
-*.joblib
-*.pkl
-*.pickle
+# User uploads and generated outputs
+uploads/
+generated/
+artifacts/
+runtime_data/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Model weights and generated ML artifacts
+*.gguf
+*.safetensors
 *.onnx
 *.pt
 *.pth
-*.safetensors
-*.gguf
+*.pkl
+*.pickle
+*.joblib
 
-.coverage
-htmlcov/
+# Jupyter
+.ipynb_checkpoints/
 
+# IDE and operating system
 .idea/
 .vscode-test/
-.vscode/*.log
-.vscode/.ropeproject/
 *.swp
 *.swo
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Build and distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/

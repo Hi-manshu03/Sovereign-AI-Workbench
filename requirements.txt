@@ -1,11 +1,18 @@
-# SIH 26117 - Sovereign AI Workbench
-# Python 3.12
 
-# Core backend
+# ==================================================
+# SIH 26117 - Sovereign Agentic AI Workbench
+# Python 3.12
+# Core dependencies
+# ==================================================
+
+# Backend and API
 fastapi
 uvicorn[standard]
 pydantic
+pydantic-settings
 httpx
+python-multipart
+python-dotenv
 
 # Frontend
 streamlit
@@ -16,19 +23,28 @@ pandas
 scikit-learn
 joblib
 
-# MCP integration
+# Local MCP integration
 mcp==2.3.0
 
 # Database
 sqlalchemy
+aiosqlite
 
 # Document processing
 pymupdf
+pypdf
 python-docx
 openpyxl
-pypdf
+python-pptx
 
-# Testing and code quality
+# Utilities
+requests
+tenacity
+
+# Testing
 pytest
 pytest-cov
+pytest-asyncio
+
+# Code quality
 ruff

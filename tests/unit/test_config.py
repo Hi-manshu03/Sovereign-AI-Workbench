@@ -75,6 +75,21 @@ def test_settings_reject_invalid_api_port(
         Settings.from_environment()
 
 
+@pytest.mark.parametrize(
+    "url",
+    ["http://example.com:11434", "https://example.com", "ftp://127.0.0.1:11434"],
+)
+def test_settings_reject_non_local_ollama_urls(url: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(ollama_base_url=url)
+
+
+def test_settings_accept_loopback_ollama_url() -> None:
+    assert Settings(ollama_base_url="http://localhost:11434/").ollama_base_url == (
+        "http://localhost:11434"
+    )
+
+
 def test_logging_uses_configured_level_and_format() -> None:
     config = Settings(log_level="DEBUG")
 

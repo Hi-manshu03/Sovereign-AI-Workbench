@@ -3,8 +3,9 @@
 import os
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _ENVIRONMENT_VARIABLES = {
     "app_name": "APP_NAME",
@@ -37,6 +38,18 @@ class Settings(BaseModel):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     max_upload_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1)
     local_data_dir: Path = Path("data")
+
+    @field_validator("ollama_base_url")
+    @classmethod
+    def validate_local_ollama_url(cls, value: str) -> str:
+        parsed = urlsplit(value)
+        if parsed.scheme not in {"http", "https"}:
+            raise ValueError("Ollama URL must use HTTP or HTTPS.")
+        if parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("Ollama URL must target a local loopback host.")
+        if parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("Ollama URL must not contain credentials or fragments.")
+        return value.rstrip("/")
 
     @classmethod
     def from_environment(cls) -> "Settings":

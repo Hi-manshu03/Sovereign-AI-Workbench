@@ -23,6 +23,12 @@ class ResourceNotFoundError(ApplicationError):
     status_code = 404
 
 
+class PermissionDeniedError(ApplicationError):
+    """Raised when a tool or operation is not permitted."""
+
+    status_code = 403
+
+
 class ServiceUnavailableError(ApplicationError):
     """Raised when a required local service is unavailable."""
 

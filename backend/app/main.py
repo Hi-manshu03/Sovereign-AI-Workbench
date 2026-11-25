@@ -7,6 +7,10 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 
+from backend.app.api.documents import create_document_router
+from backend.app.api.mcp import create_mcp_router
+from backend.app.api.ml import create_ml_router
+from backend.app.api.ollama import create_ollama_router
 from backend.app.core.config import Settings, settings
 from backend.app.core.exceptions import ApplicationError
 from backend.app.core.logging_config import configure_logging
@@ -18,6 +22,10 @@ def create_app(config: Settings = settings) -> FastAPI:
     """Create the API application without starting external services."""
     configure_logging(config)
     app = FastAPI(title=config.app_name, debug=config.debug)
+    app.include_router(create_ollama_router(config))
+    app.include_router(create_mcp_router(config))
+    app.include_router(create_ml_router(config))
+    app.include_router(create_document_router(config))
 
     @app.middleware("http")
     async def safe_error_middleware(
