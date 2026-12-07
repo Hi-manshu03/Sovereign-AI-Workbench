@@ -1,8 +1,8 @@
 # SIH 26117 — Sovereign Agentic AI Workbench
 
-**Project Status:** Initial Development  
-**Primary Objective:** Local-first, secure and modular Agentic AI Workbench  
-**Runtime:** Python 3.12 + Ollama  
+**Project Status:** Integrated local demonstration; not production-ready
+**Primary Objective:** Local-first, secure and modular Agentic AI Workbench
+**Runtime:** Python 3.12 + Ollama
 **Protocol:** Model Context Protocol (MCP)
 
 ---
@@ -25,7 +25,7 @@ The primary objective is to enable users to interact with local AI capabilities 
 - Process and retrieve information from local documents.
 - Support document analysis and generation.
 - Maintain security, auditability and controlled execution.
-- Demonstrate offline operation and data sovereignty.
+- Prefer local processing; network isolation and data-sovereignty claims require separate verification.
 
 ## 3. Proposed System Architecture
 
@@ -38,8 +38,8 @@ The platform will contain the following logical components:
 5. **Model Router:** Capability-based model selection.
 6. **Agent Engine:** Planning, orchestration, execution and verification.
 7. **MCP Integration:** Discovery and invocation of local tools.
-8. **RAG Pipeline:** Document ingestion, embeddings and retrieval.
-9. **OCR and Document Processing:** Extraction and understanding of documents.
+8. **RAG Pipeline:** Local document ingestion and TF-IDF retrieval.
+9. **Document Processing:** Text extraction from supported office and text formats; OCR is not implemented.
 10. **Tool Layer:** Controlled data processing and file generation.
 11. **Security Layer:** Authentication, authorization, validation and audit logging.
 12. **Testing and Monitoring:** Quality, performance and reliability evaluation.
@@ -133,7 +133,7 @@ SIH26117/
 └── .env.example
 ```
 
-These directories establish the modular foundation; most application capabilities remain unimplemented. The existing MCP server is preserved.
+The directory map includes both implemented code and planned placeholders. The working API, UI, classifier, agent, MCP client and persistent TF-IDF RAG components are described below; empty/planned directories do not imply implemented features.
 
 ## 6. Development Environment Setup
 
@@ -184,20 +184,61 @@ ollama list
 
 The project includes an initial MCP server prototype.
 
-Current demonstration tools:
+Permitted MCP tools:
 
-- `add_numbers`
-- `get_project_info`
+- `get_project_info` — return Workbench project information.
+- `get_system_status` — check FastAPI and Ollama status and report the configured model.
+- `list_indexed_documents` — list metadata from the existing document API.
+- `search_knowledge_base` — search passages through the existing RAG API.
+- `classify_task` — classify a request through the existing supervised ML API.
+- `add_numbers` — developer test tool; not an industrial capability.
+
+The MCP process calls the existing FastAPI endpoints. Configure its loopback
+backend URL with `BACKEND_API_URL` (default: `http://127.0.0.1:8000`); non-loopback
+targets are rejected.
 
 Start the prototype using:
 
 ```powershell
-python mcp_server/first_server.py
+.\.venv\Scripts\python.exe -m mcp_server.first_server
 ```
 
 The server uses STDIO transport and can be inspected through MCP Inspector.
 
-The current prototype establishes the basic local MCP tool integration. Production tools, permission enforcement, client orchestration and application integration remain future implementation tasks.
+The application client discovers the tools and argument schemas over STDIO, filters
+discovery through a server-side allowlist, validates calls, and records discovery and
+execution outcomes in the SQLite audit log.
+
+Run MCP unit and STDIO integration tests with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_mcp_server.py tests\unit\test_mcp_client.py tests\unit\test_mcp_api.py tests\integration\test_mcp_live.py -q
+```
+
+### Persistent document knowledge (RAG)
+
+The backend accepts TXT, PDF, DOCX and XLSX documents. Extracted text, metadata and
+chunks are stored in the configured local SQLite database (`DATABASE_URL`); uploaded
+source files are stored under `LOCAL_DATA_DIR/uploads`. Metadata includes a SHA-256
+content hash, byte size, extracted text length, chunk count, timestamp and processing
+status. Failed validation or extraction does not create a completed document record.
+
+At backend startup, the retrieval service loads stored chunks and reconstructs a
+TF-IDF index. The index is cached in memory and invalidated when this process ingests
+a document. Retrieval uses TF-IDF vectors and cosine similarity; it does not use
+semantic embedding models. The Streamlit document panel lists indexed files, displays
+retrieved excerpts and source identifiers, and can submit document questions to the
+central agent. Retrieved document text is marked as untrusted context.
+
+PDF text extraction is supported; scanned-PDF OCR is not implemented. SQLite and the
+uploaded files remain local according to configured paths, but network egress and
+complete data-sovereignty claims have not been independently verified.
+
+Run the RAG tests with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\unit\test_documents.py tests\integration\test_rag_persistence.py -q
+```
 
 ## 8. Security and Data Sovereignty
 
@@ -216,7 +257,28 @@ Security requirements include:
 
 Offline operation and network egress controls must be independently tested before making a data-sovereignty claim.
 
-## 9. Testing and Quality Assurance
+## 9. Classifier Dataset and Evaluation
+
+The supervised task classifier uses `ml/dataset/tasks.csv`, a project-authored synthetic
+seed dataset of 48 short prompts: 12 examples each for `general_question`,
+`document_analysis`, `knowledge_retrieval` and `coding_data_analysis`. No external or
+MRPL-supplied source is documented for these examples.
+
+Training uses TF-IDF word n-grams and `LinearSVC`, with a stratified 75/25 split
+(36 training and 12 test examples; `random_state=42`). The checked-in evaluation
+reports 58.33% accuracy and approximately 0.506 macro F1 on that small holdout. The
+split has no exact duplicate prompts; a character n-gram similarity check found a
+maximum train/test cosine similarity of 0.3446, which is a heuristic and not proof
+that all forms of leakage are absent. Re-running the split and training procedure
+reproduced the saved test metrics. These results are preliminary and should not be
+treated as industrial validation.
+
+Classifier examples are separate from documents ingested into RAG. The Ollama model
+weights are pre-trained local models; this project does not fine-tune an LLM. No
+image classifier, scanned-PDF OCR, P&ID understanding or multimodal evaluation is
+implemented. RAG accepts TXT, text-based PDF, DOCX and XLSX.
+
+## 10. Testing and Quality Assurance
 
 The project will use:
 
@@ -229,29 +291,25 @@ The project will use:
 
 Generated code must not be considered complete until its acceptance criteria have been tested.
 
-## 10. Development Status
+## 11. Development Status
 
 | Component | Current status |
 |---|---|
-| Python environment | Set up |
-| Virtual environment | Set up |
-| Ollama installation | Set up |
-| Local model downloads | Present |
-| MCP SDK | Installed |
-| MCP demonstration server | Implemented |
-| MCP Inspector connection | Verified |
-| MCP demonstration tools | Execution verified |
-| Project-wide instructions | Drafted |
-| Dependency configuration | Prepared |
-| FastAPI backend | Pending |
-| Streamlit frontend | Pending |
-| Supervised ML classifier | Pending |
-| Agent orchestration | Pending |
-| RAG and OCR | Pending |
-| Security integration | Pending |
-| End-to-end system | Pending |
+| FastAPI backend | Implemented |
+| Streamlit frontend | Implemented |
+| Supervised ML classifier | Implemented; small synthetic dataset and preliminary evaluation |
+| Agent orchestration | Implemented; coordinates classifier, router, RAG, MCP and Ollama |
+| MCP STDIO integration | Six permitted tools backed by existing APIs, explicit allowlist and SQLite audit log |
+| Persistent TF-IDF RAG | Implemented; SQLite persistence and process-restart retrieval verified |
+| Document ingestion | TXT, PDF, DOCX and XLSX text extraction |
+| Document export | DOCX, XLSX, PDF and PPTX |
+| OCR | Not implemented |
+| P&ID/image understanding | Not implemented |
+| End-to-end workflow | Verified with a synthetic TXT inspection report; local Ollama inference is hardware-dependent |
+| Offline/network isolation | Not verified |
+| Production security/readiness | Not claimed |
 
-## 11. Engineering Principles
+## 12. Engineering Principles
 
 1. Build modular and maintainable software.
 2. Prefer local inference for confidential workflows.
@@ -264,7 +322,7 @@ Generated code must not be considered complete until its acceptance criteria hav
 9. Avoid unnecessary dependencies and abstractions.
 10. Prioritize verified functionality over untested features.
 
-## 12. Project Goal
+## 13. Project Goal
 
 Deliver a functional, locally executable and demonstrable Sovereign Agentic AI Workbench with modular architecture, controlled tool execution, local model inference, document intelligence and measurable security and reliability.
 

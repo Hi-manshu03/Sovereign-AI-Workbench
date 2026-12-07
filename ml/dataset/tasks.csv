@@ -1,49 +1,161 @@
 text,label
-"Summarize the benefits of renewable energy","general_question"
-"Explain how a heat pump works","general_question"
-"What is the difference between RAM and storage","general_question"
-"Define industrial automation","general_question"
-"How does a solar panel generate electricity","general_question"
-"Give a short explanation of cybersecurity","general_question"
-"What causes machine vibration","general_question"
-"Describe the purpose of a pressure gauge","general_question"
-"Analyze this maintenance report","document_analysis"
-"Extract the defects mentioned in this PDF","document_analysis"
-"Summarize all tables in the uploaded document","document_analysis"
-"Compare findings across these inspection reports","document_analysis"
-"Find safety violations in this document","document_analysis"
-"Read the invoice and report missing fields","document_analysis"
-"Extract machine readings from the scanned report","document_analysis"
-"List action items in the meeting document","document_analysis"
-"Search our knowledge base for lockout procedures","knowledge_retrieval"
-"Retrieve the machine manual section about calibration","knowledge_retrieval"
-"Find the approved safety policy","knowledge_retrieval"
-"Look up the SOP for preventive maintenance","knowledge_retrieval"
-"Which policy applies to confined space entry","knowledge_retrieval"
-"Search documents for the shutdown checklist","knowledge_retrieval"
-"Find relevant information in the local repository","knowledge_retrieval"
-"Retrieve the troubleshooting guide for sensor failure","knowledge_retrieval"
-"Write a Python script to parse CSV files","coding_data_analysis"
-"Create a pandas dataframe from inspection logs","coding_data_analysis"
-"Debug this data analysis code","coding_data_analysis"
-"Calculate the mean temperature by machine","coding_data_analysis"
-"Plot vibration trends using Python","coding_data_analysis"
-"Filter rows where pressure exceeds the limit","coding_data_analysis"
-"Write an Excel report generator","coding_data_analysis"
-"Analyze the correlation between temperature and failure","coding_data_analysis"
-"Explain the concept of a database index","general_question"
-"What does an industrial PLC do","general_question"
-"Describe the operating principle of a conveyor belt","general_question"
-"Summarize the purpose of a maintenance schedule","general_question"
-"Draft a summary of the incident report","document_analysis"
-"Identify defective components from the uploaded PDF","document_analysis"
-"Extract deadlines and owners from the inspection report","document_analysis"
-"Compare the two equipment audit documents","document_analysis"
-"Search the standard operating procedure library","knowledge_retrieval"
-"Retrieve guidance for emergency stop testing","knowledge_retrieval"
-"Find the required checklist for bearing replacement","knowledge_retrieval"
-"Look up the approved pressure limit in technical records","knowledge_retrieval"
-"Write a script to clean sensor data","coding_data_analysis"
-"Use pandas to aggregate production totals","coding_data_analysis"
-"Generate a chart of daily machine downtime","coding_data_analysis"
-"Debug the loop in this data-processing program","coding_data_analysis"
+Look up the spare part number for the pump seal,knowledge_retrieval
+Which local procedure describes confined space entry,knowledge_retrieval
+Write a program to calculate mean time between failures,coding_data_analysis
+Extract all equipment defects from the attached maintenance document,document_analysis
+Find the recommended operating temperature in the equipment manual,knowledge_retrieval
+Explain the difference between a sensor and an actuator,general_question
+Retrieve the maintenance checklist for cooling tower fans,knowledge_retrieval
+Compare the two equipment audit documents,document_analysis
+Find the standard operating procedure for boiler startup,knowledge_retrieval
+Generate a bar chart of downtime by equipment,coding_data_analysis
+Why is lubrication important for rotating machinery,general_question
+Which policy applies to confined space entry,knowledge_retrieval
+Describe the basic working principle of an electric motor,general_question
+Find inconsistencies in the figures in this report,document_analysis
+Explain the meaning of mean time between failures,general_question
+What is the purpose of a cooling tower,general_question
+Write a script to clean sensor data,coding_data_analysis
+Build a simple regression model using sensor readings,coding_data_analysis
+Which document contains the procedure for pump isolation,knowledge_retrieval
+What is the difference between AC and DC power,general_question
+Check this uploaded form for blank or incomplete fields,document_analysis
+What does equipment uptime mean,general_question
+What is the difference between preventive and predictive maintenance,general_question
+What does an industrial PLC do,general_question
+Describe the basic stages of water treatment,general_question
+Generate a line plot of pressure readings over time,coding_data_analysis
+Find the lubrication interval specified for the conveyor gearbox,knowledge_retrieval
+Summarize the major issues identified in this uploaded report,document_analysis
+Debug the loop in this data-processing program,coding_data_analysis
+Find the approved torque value for the coupling bolts,knowledge_retrieval
+Plot monthly equipment failure counts with matplotlib,coding_data_analysis
+Extract the corrective actions listed in this audit document,document_analysis
+List all nonconformities mentioned in the audit document,document_analysis
+Retrieve the approved temperature range for the storage tank,knowledge_retrieval
+What is the difference between RAM and storage,general_question
+Calculate the mean temperature by machine,coding_data_analysis
+Read the invoice and report missing fields,document_analysis
+Summarize all tables in the uploaded document,document_analysis
+Identify overdue actions in the attached audit report,document_analysis
+Find the required checklist for bearing replacement,knowledge_retrieval
+Describe the purpose of an emergency stop button,general_question
+Calculate the median vibration value for each motor,coding_data_analysis
+Find the approved safety policy,knowledge_retrieval
+Retrieve the approved pressure limit for Industrial Pump P-101,knowledge_retrieval
+Write Python code to read multiple CSV files in a folder,coding_data_analysis
+Describe the function of a gearbox,general_question
+Retrieve the machine manual section about calibration,knowledge_retrieval
+Describe how a temperature sensor works,general_question
+Use pandas to filter maintenance records by date,coding_data_analysis
+Extract the equipment names and serial numbers from this document,document_analysis
+Search the technical records for the bearing clearance specification,knowledge_retrieval
+Summarize the purpose of a maintenance schedule,general_question
+Summarize the findings and conclusions of this uploaded study,document_analysis
+Search documents for the shutdown checklist,knowledge_retrieval
+What causes machine vibration,general_question
+How does a three-phase motor operate,general_question
+Prepare a concise overview of the attached maintenance document,document_analysis
+Create a Python function to detect missing values,coding_data_analysis
+Write an Excel report generator,coding_data_analysis
+Extract the defects mentioned in this PDF,document_analysis
+How does a solar panel generate electricity,general_question
+Build a script that converts timestamps into dates,coding_data_analysis
+Why are machine guards used in industrial plants,general_question
+Analyze the correlation between temperature and failure,coding_data_analysis
+Write Python code to remove duplicate rows from a CSV,coding_data_analysis
+Organize the maintenance issues listed in the uploaded report,document_analysis
+Describe the operating principle of a conveyor belt,general_question
+"According to the maintenance records, when was the pump last inspected",knowledge_retrieval
+Search the repository for the emergency shutdown procedure,knowledge_retrieval
+Summarize the benefits of renewable energy,general_question
+Search the document repository for the pump troubleshooting steps,knowledge_retrieval
+Retrieve the approved checklist for electrical panel inspection,knowledge_retrieval
+Identify incomplete sections in the uploaded checklist,document_analysis
+Find safety violations in this document,document_analysis
+Find relevant information in the local repository,knowledge_retrieval
+What is the function of a bearing in a machine,general_question
+Analyze this maintenance report,document_analysis
+Look up the procedure for reporting an equipment failure,knowledge_retrieval
+What is industrial Internet of Things,general_question
+What is the difference between pressure and flow,general_question
+Find the plant policy for personal protective equipment,knowledge_retrieval
+Review the uploaded report and highlight conflicting statements,document_analysis
+What is the purpose of a backup power supply,general_question
+What is the inspection frequency specified in the uploaded manual,knowledge_retrieval
+Convert a JSON file containing sensor readings into CSV,coding_data_analysis
+Write SQL to count maintenance tasks by status,coding_data_analysis
+Use pandas to group maintenance records by machine,coding_data_analysis
+List action items in the meeting document,document_analysis
+Fix the syntax error in this Python data-processing script,coding_data_analysis
+Review the attached incident report and identify its main causes,document_analysis
+Compare the recorded readings across these uploaded reports,document_analysis
+What is the difference between a fuse and a circuit breaker,general_question
+Write a Python script to parse CSV files,coding_data_analysis
+Look up the inspection interval for the fire protection system,knowledge_retrieval
+Filter rows where pressure exceeds the limit,coding_data_analysis
+Compare the observations recorded in the two inspection files,document_analysis
+Write a Python script to summarize production data by shift,coding_data_analysis
+Calculate the standard deviation of temperature readings,coding_data_analysis
+Use scikit-learn to split a dataset into training and test sets,coding_data_analysis
+Review this inspection report and identify missing information,document_analysis
+Give a short explanation of cybersecurity,general_question
+Create a dataframe from a list of machine measurements,coding_data_analysis
+Plot vibration trends using Python,coding_data_analysis
+Identify defective components from the uploaded PDF,document_analysis
+What is the purpose of a programmable thermostat,general_question
+Search our knowledge base for lockout procedures,knowledge_retrieval
+Group the defects in this report by equipment type,document_analysis
+Explain what calibration means,general_question
+Extract machine readings from the scanned report,document_analysis
+Describe the purpose of a pressure gauge,general_question
+Compare findings across these inspection reports,document_analysis
+Review this uploaded safety inspection and list its observations,document_analysis
+Debug this data analysis code,coding_data_analysis
+Find the operating range listed for compressor C-12,knowledge_retrieval
+Look up the approved pressure limit in technical records,knowledge_retrieval
+Look up the SOP for preventive maintenance,knowledge_retrieval
+Create a script to export analysis results to Excel,coding_data_analysis
+Calculate the percentage of completed maintenance tasks,coding_data_analysis
+Retrieve guidance for emergency stop testing,knowledge_retrieval
+Explain the concept of a database index,general_question
+Find the maintenance standard for replacing a mechanical seal,knowledge_retrieval
+Explain how a centrifugal pump works,general_question
+Extract the measurements recorded in this maintenance sheet,document_analysis
+Write code to merge two inspection datasets,coding_data_analysis
+Define industrial automation,general_question
+Explain what a programmable logic controller is,general_question
+Explain the basics of workplace risk assessment,general_question
+Extract the dates and findings from this inspection document,document_analysis
+Debug this NumPy array calculation,coding_data_analysis
+Create a function to calculate equipment availability,coding_data_analysis
+Extract the recommendations from this technical report,document_analysis
+Compare the maintenance findings in these two uploaded reports,document_analysis
+Find the recommended calibration interval for this pressure transmitter,knowledge_retrieval
+Extract deadlines and owners from the inspection report,document_analysis
+Calculate the correlation matrix for machine sensor variables,coding_data_analysis
+Create a summary of the uploaded equipment inspection,document_analysis
+Draft a summary of the incident report,document_analysis
+Search the standard operating procedure library,knowledge_retrieval
+What is the role of a heat exchanger in a plant,general_question
+Identify recurring faults described in the attached service reports,document_analysis
+Create a function that calculates rolling averages,coding_data_analysis
+Use pandas to aggregate production totals,coding_data_analysis
+What does operational efficiency mean in manufacturing,general_question
+Write code to identify outliers in vibration data,coding_data_analysis
+Explain how a heat pump works,general_question
+Analyze the uploaded maintenance report and identify equipment risks,document_analysis
+Generate a chart of daily machine downtime,coding_data_analysis
+Search the local manuals for the motor alignment procedure,knowledge_retrieval
+Look up the permitted vibration threshold in the equipment records,knowledge_retrieval
+Which manual explains how to reset the vibration monitor,knowledge_retrieval
+Retrieve the troubleshooting guide for sensor failure,knowledge_retrieval
+Identify the highest-priority issues in this incident report,document_analysis
+Create a pandas dataframe from inspection logs,coding_data_analysis
+Debug a pandas merge that produces duplicate columns,coding_data_analysis
+Explain the purpose of a circuit breaker,general_question
+Summarize the work completed in the attached maintenance log,document_analysis
+Retrieve the inspection procedure for pressure vessels,knowledge_retrieval
+What is the purpose of a control valve,general_question
+"According to the uploaded maintenance document, what is the approved operating pressure",knowledge_retrieval
+Which safety instruction covers work at height,knowledge_retrieval

@@ -1,0 +1,218 @@
+"""Tests for Streamlit form validation."""
+
+from pathlib import Path
+from typing import ClassVar
+
+import httpx
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+FRONTEND_APP = PROJECT_ROOT / "frontend" / "app.py"
+
+
+class _FakeResponse:
+    def __init__(self, payload) -> None:
+        self.payload = payload
+
+    def raise_for_status(self) -> None:
+        return None
+
+    def json(self):
+        return self.payload
+
+
+class _FakeClient:
+    tools: ClassVar[list[dict[str, object]]] = [
+        {
+            "name": "get_project_info",
+            "description": "Workbench information",
+            "input_schema": {"type": "object", "properties": {}, "required": []},
+        },
+        {
+            "name": "get_system_status",
+            "description": "Checked local service status",
+            "input_schema": {"type": "object", "properties": {}, "required": []},
+        },
+        {
+            "name": "list_indexed_documents",
+            "description": "List indexed documents",
+            "input_schema": {"type": "object", "properties": {}, "required": []},
+        },
+        {
+            "name": "search_knowledge_base",
+            "description": "Search indexed passages",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "query": {"type": "string"},
+                    "limit": {"type": "integer", "default": 3},
+                },
+                "required": ["query"],
+            },
+        },
+        {
+            "name": "classify_task",
+            "description": "Classify a request",
+            "input_schema": {
+                "type": "object",
+                "properties": {"request": {"type": "string"}},
+                "required": ["request"],
+            },
+        },
+        {
+            "name": "add_numbers",
+            "description": "Developer test",
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "a": {"type": "integer"},
+                    "b": {"type": "integer"},
+                },
+                "required": ["a", "b"],
+            },
+        },
+    ]
+
+    def __init__(self, *args, **kwargs) -> None:
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args) -> None:
+        return None
+
+    def request(self, method, url, **kwargs):
+        if url.endswith("/health"):
+            return _FakeResponse(
+                {
+                    "status": "ok",
+                    "ollama_status": "available",
+                    "model": "qwen3:8b",
+                }
+            )
+        if url.endswith("/mcp/tools"):
+            return _FakeResponse({"tools": self.tools})
+        if url.endswith("/documents"):
+            return _FakeResponse([])
+        if url.endswith("/mcp/audit"):
+            return _FakeResponse([])
+        raise AssertionError(f"Unexpected frontend request: {method} {url}")
+
+
+def test_form_submits_allow_empty_input_and_show_validation(monkeypatch) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://127.0.0.1:1")
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    assert not app.exception
+
+    cases = (
+        ("AI Workspace", "run_agent", "Enter an agent request before running."),
+        ("AI Workspace", "send_chat", "Enter a prompt before sending."),
+        ("Knowledge Base", "ingest_document", "Choose a supported file before ingestion."),
+        ("Knowledge Retrieval", "search_documents", "Enter a search query before searching."),
+        ("ML & Routing", "classify_task", "Enter text to classify."),
+        (
+            "Export Center",
+            "generate_document",
+            "Enter document content before generating an export.",
+        ),
+    )
+    for section, button_key, expected_warning in cases:
+        app.radio(key="sidebar_section").set_value(section).run()
+        assert not app.exception
+        submit = app.button(key=button_key)
+        assert not submit.disabled
+
+        submit.click().run()
+
+        assert not app.exception
+        assert any(warning.value == expected_warning for warning in app.warning)
+
+    app.session_state["classification_result"] = {
+        "label": "knowledge_retrieval",
+        "model": "llama3.1:8b",
+    }
+    app.radio(key="sidebar_section").set_value("ML & Routing").run()
+    assert not app.exception
+    assert any("Task: knowledge_retrieval" in item.value for item in app.markdown)
+
+    app.radio(key="sidebar_section").set_value("Dashboard").run()
+    app.radio(key="sidebar_section").set_value("ML & Routing").run()
+    assert not app.exception
+    assert any("Task: knowledge_retrieval" in item.value for item in app.markdown)
+
+    app.session_state["document_upload_result"] = {
+        "document_id": "test-document",
+        "filename": "test.txt",
+    }
+    app.radio(key="sidebar_section").set_value("Knowledge Base").run()
+    assert not app.exception
+    assert any(item.value == "Document upload completed." for item in app.success)
+
+    app.radio(key="sidebar_section").set_value("Dashboard").run()
+    app.radio(key="sidebar_section").set_value("Knowledge Base").run()
+    assert not app.exception
+    assert any(item.value == "Document upload completed." for item in app.success)
+
+
+def test_mcp_pages_use_discovered_core_tools_and_arguments(monkeypatch) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setattr(httpx, "Client", _FakeClient)
+    st.cache_data.clear()
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    assert not app.exception
+
+    app.radio(key="sidebar_section").set_value("MCP Tools").run()
+    assert not app.exception
+    names = [tool["name"] for tool in _FakeClient.tools]
+    assert app.selectbox(key="selected_mcp_tool").options == names[:-1]
+
+    app.selectbox(key="selected_mcp_tool").select("search_knowledge_base").run()
+    assert not app.exception
+    assert app.text_area(key="mcp_input_search_knowledge_base_query")
+    assert app.number_input(key="mcp_input_search_knowledge_base_limit").value == 3
+
+    app.session_state["mcp_tool_result"] = {
+        "tool": "classify_task",
+        "result": {
+            "result": {
+                "label": "knowledge_retrieval",
+                "model": "llama3.1:8b",
+            }
+        },
+    }
+    app.run()
+    assert any("Predicted category:" in item.value for item in app.markdown)
+    assert any("knowledge_retrieval" in item.value for item in app.markdown)
+
+    app.radio(key="sidebar_section").set_value("AI Workspace").run()
+    assert not app.exception
+    agent_options = app.selectbox(key="agent_tool").options
+    assert agent_options == ["None"] + names[:-1]
+    app.selectbox(key="agent_tool").select("classify_task").run()
+    assert not app.exception
+    assert app.text_area(key="agent_input_classify_task_request")
+
+    app.session_state["agent_result"] = {
+        "predicted_task_category": "knowledge_retrieval",
+        "selected_model": "llama3.1:8b",
+        "execution_duration_ms": 10,
+        "retrieved_sources": [],
+        "tools_executed": [
+            {
+                "tool_name": "classify_task",
+                "result": {
+                    "result": {
+                        "label": "knowledge_retrieval",
+                        "model": "llama3.1:8b",
+                    }
+                },
+            }
+        ],
+        "warnings": [],
+        "final_answer": "Found the retrieval route.",
+    }
+    app.run()
+    assert not app.exception
+    assert any("Predicted category:" in item.value for item in app.markdown)

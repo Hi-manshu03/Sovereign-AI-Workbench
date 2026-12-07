@@ -3,3 +3,24 @@ gatherUsageStats = false
 
 [server]
 address = "127.0.0.1"
+
+[theme]
+base = "light"
+primaryColor = "#0878B9"
+backgroundColor = "#F3F7FC"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#14263A"
+borderColor = "#D8E2EC"
+font = "sans serif"
+baseRadius = "small"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#082C46"
+secondaryBackgroundColor = "#0D3A5A"
+textColor = "#DCEFFC"
+borderColor = "#0D3A5A"
+primaryColor = "#0878B9"
+linkColor = "#DCEFFC"
+codeBackgroundColor = "#0D3A5A"
+codeTextColor = "#FFFFFF"

@@ -80,6 +80,16 @@ def list_audit_events(database_url: str, limit: int = 50) -> list[dict[str, obje
 
     with sqlite3.connect(database_path) as connection:
         connection.row_factory = sqlite3.Row
+        table_exists = connection.execute(
+            """
+            SELECT 1
+            FROM sqlite_master
+            WHERE type = 'table' AND name = ?
+            """,
+            ("audit_events",),
+        ).fetchone()
+        if table_exists is None:
+            return []
         rows = connection.execute(
             """
             SELECT id, created_at, operation, tool_name, permitted, status

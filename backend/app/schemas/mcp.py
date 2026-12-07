@@ -8,6 +8,7 @@ class ToolCallRequest(BaseModel):
 class MCPTool(BaseModel):
     name: str
     description: str | None = None
+    input_schema: dict[str, object] = Field(default_factory=dict)
 
 
 class MCPToolListResponse(BaseModel):

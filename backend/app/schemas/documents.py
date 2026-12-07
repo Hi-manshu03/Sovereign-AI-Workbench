@@ -6,6 +6,18 @@ class DocumentUploadResponse(BaseModel):
     filename: str
     text_length: int
     chunk_count: int
+    already_indexed: bool = False
+
+
+class DocumentRecord(BaseModel):
+    document_id: str
+    filename: str
+    file_extension: str
+    file_size: int
+    text_length: int
+    chunk_count: int
+    created_at: str
+    processing_status: str
 
 
 class RAGSearchRequest(BaseModel):
@@ -16,12 +28,14 @@ class RAGSearchRequest(BaseModel):
 class RAGResult(BaseModel):
     document_id: str
     filename: str
+    chunk_index: int
     chunk: str
     score: float
 
 
 class RAGSearchResponse(BaseModel):
     results: list[RAGResult]
+    retrieval_latency_ms: int = 0
 
 
 class DocumentExportRequest(BaseModel):

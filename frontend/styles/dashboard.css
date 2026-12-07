@@ -1,0 +1,331 @@
+[data-testid="stAppViewContainer"] {
+    background: #F3F7FC;
+    color: #14263A;
+    font-family: "Segoe UI", "Inter", sans-serif;
+}
+
+[data-testid="stHeader"] {
+    background: #F3F7FC;
+}
+
+[data-testid="stSidebar"] {
+    background: #082C46;
+    border-right: 1px solid #0D3A5A;
+}
+
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
+    color: #DCEFFC;
+}
+
+[data-testid="stSidebar"] .brand-lockup {
+    display: flex;
+    flex-direction: column;
+    margin: 0.15rem 0 0.1rem;
+    color: #FFFFFF;
+    letter-spacing: 0.08em;
+}
+
+[data-testid="stSidebar"] .brand-lockup strong {
+    font-size: 1.08rem;
+    font-weight: 800;
+}
+
+[data-testid="stSidebar"] .brand-lockup span {
+    margin-top: 0.1rem;
+    color: #87BADD;
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+}
+
+.st-key-sidebar_section {
+    margin: 0.75rem 0 0.55rem;
+}
+
+.st-key-sidebar_section [role="radiogroup"] {
+    gap: 0.08rem;
+}
+
+.st-key-sidebar_section [role="radiogroup"] label {
+    min-height: 2.15rem;
+    margin: 0;
+    border-left: 3px solid transparent;
+    border-radius: 2px;
+    padding: 0.42rem 0.55rem;
+    color: #DCEFFC;
+}
+
+.st-key-sidebar_section [role="radiogroup"] label:hover {
+    background: #0D3A5A;
+}
+
+.st-key-sidebar_section [role="radiogroup"] label:has(input:checked) {
+    border-left-color: #0878B9;
+    background: #0D3A5A;
+    color: #FFFFFF;
+}
+
+.st-key-sidebar_art {
+    position: fixed;
+    left: 0;
+    bottom: 0.25rem;
+    width: 18rem;
+    max-height: 14rem;
+    opacity: 0.30;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.st-key-sidebar_art img {
+    height: 14rem;
+    max-height: 14rem;
+    object-fit: contain;
+}
+
+[data-testid="stMain"] {
+    color: #14263A;
+}
+
+.st-key-top_section {
+    margin: -0.1rem 0 0.7rem;
+}
+
+.st-key-top_section [data-baseweb="segment"] {
+    background: #FFFFFF;
+    border: 1px solid #D8E2EC;
+}
+
+.industrial-hero {
+    position: relative;
+    height: 170px;
+    overflow: hidden;
+    border: 1px solid #D8E2EC;
+    border-radius: 6px;
+    background: #EAF4FB;
+    box-shadow: 0 5px 14px rgba(20, 38, 58, 0.08);
+}
+
+.hero-copy {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 5;
+    width: 49%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 1.25rem 2rem;
+    color: #14263A;
+}
+
+.hero-eyebrow {
+    margin-bottom: 0.35rem;
+    color: #0878B9;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+.hero-copy h1 {
+    margin: 0;
+    color: #14263A;
+    font-size: 2rem;
+    line-height: 1.12;
+}
+
+.hero-copy h1 span {
+    color: #0878B9;
+}
+
+.hero-copy p {
+    margin: 0.55rem 0 0;
+    color: #52677A;
+    font-size: 0.92rem;
+}
+
+.hero-photo {
+    position: absolute;
+    right: 0;
+    top: 0;
+    z-index: 1;
+    width: 58%;
+    height: 100%;
+    clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.hero-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 58%;
+}
+
+.hero-diagonal-blue {
+    position: absolute;
+    left: 39%;
+    top: 0;
+    z-index: 2;
+    width: 19%;
+    height: 100%;
+    background: rgba(8, 120, 185, 0.26);
+    clip-path: polygon(42% 0, 100% 0, 58% 100%, 0 100%);
+}
+
+.hero-diagonal-white {
+    position: absolute;
+    left: 42%;
+    top: 0;
+    z-index: 3;
+    width: 16%;
+    height: 100%;
+    background: #EAF4FB;
+    clip-path: polygon(35% 0, 100% 0, 65% 100%, 0 100%);
+}
+
+.hero-fallback {
+    background: linear-gradient(110deg, #FFFFFF 0%, #DCEFFC 100%);
+}
+
+.hero-fallback-label {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    color: #52677A;
+}
+
+[data-testid="stMetric"] {
+    background: #FFFFFF;
+    border: 1px solid #D8E2EC;
+    border-radius: 4px;
+    box-shadow: 0 3px 10px rgba(20, 38, 58, 0.04);
+}
+
+.service-status-row {
+    min-height: 2.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #E7EDF4;
+    color: #34495A;
+    font-size: 0.88rem;
+}
+
+.service-status-row b {
+    border: 1px solid #D8E2EC;
+    border-radius: 3px;
+    background: #F3F7FC;
+    padding: 0.18rem 0.45rem;
+    color: #52677A;
+    font-size: 0.72rem;
+}
+
+.service-status-row b.status-online,
+.service-status-row b.status-ready,
+.service-status-row b.status-connected {
+    border-color: #BFE7CC;
+    background: #EDF9F1;
+    color: #1F7A45;
+}
+
+.agent-pipeline {
+    min-height: 7.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem;
+    border: 1px solid #D8E2EC;
+    border-radius: 4px;
+    background: #FFFFFF;
+    padding: 0.75rem;
+}
+
+.pipeline-block {
+    min-width: 5.2rem;
+    min-height: 4.2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #CFE1EF;
+    border-radius: 3px;
+    background: #DCEFFC;
+    padding: 0.45rem;
+    color: #31546C;
+    text-align: center;
+}
+
+.pipeline-block b {
+    margin-top: 0.35rem;
+    font-size: 0.68rem;
+    line-height: 1.15;
+}
+
+.pipeline-icon {
+    width: 1.35rem;
+    height: 1.35rem;
+    border: 1px solid #AFCBE0;
+    border-radius: 50%;
+    background: #FFFFFF;
+}
+
+.pipeline-final {
+    border-color: #BFE7CC;
+    background: #EDF9F1;
+    color: #1F7A45;
+}
+
+.pipeline-arrow {
+    color: #0878B9;
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+[data-testid="stDataFrame"] {
+    border: 1px solid #D8E2EC;
+}
+
+[data-testid="stTextInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stSelectbox"] [role="combobox"],
+[data-testid="stNumberInput"] input {
+    border-radius: 3px;
+}
+
+[data-testid="stButton"] button,
+[data-testid="stFormSubmitButton"] button,
+[data-testid="stDownloadButton"] button {
+    border-radius: 3px;
+    font-weight: 600;
+}
+
+@media (max-width: 900px) {
+    [data-testid="stSidebar"] {
+        width: 15rem;
+    }
+
+    .st-key-sidebar_art {
+        width: 15rem;
+    }
+
+    .industrial-hero {
+        height: 150px;
+    }
+
+    .hero-copy {
+        width: 54%;
+        padding: 1rem 1.25rem;
+    }
+
+    .hero-copy h1 {
+        font-size: 1.55rem;
+    }
+
+    .hero-photo {
+        width: 52%;
+    }
+
+    .agent-pipeline {
+        flex-wrap: wrap;
+    }
+}

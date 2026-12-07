@@ -1,5 +1,6 @@
 """MCP STDIO client and permission boundary."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -14,15 +15,28 @@ from backend.app.core.exceptions import (
 from backend.app.database.audit import record_audit_event
 from backend.app.schemas.mcp import MCPTool, MCPToolCallResponse, MCPToolListResponse
 
-ALLOWED_MCP_TOOLS = frozenset({"add_numbers", "get_project_info"})
+ALLOWED_MCP_TOOLS = frozenset(
+    {
+        "add_numbers",
+        "classify_task",
+        "get_project_info",
+        "get_system_status",
+        "list_indexed_documents",
+        "search_knowledge_base",
+    }
+)
 
 
-def _server_parameters() -> StdioServerParameters:
+def _server_parameters(config: Settings) -> StdioServerParameters:
     project_root = Path(__file__).resolve().parents[3]
+    environment = os.environ.copy()
+    environment["BACKEND_API_URL"] = config.backend_api_url
+    environment["OLLAMA_MODEL_NAME"] = config.ollama_model_name
     return StdioServerParameters(
         command=sys.executable,
-        args=["mcp_server/first_server.py"],
+        args=["-m", "mcp_server.first_server"],
         cwd=project_root,
+        env=environment,
     )
 
 
@@ -39,7 +53,7 @@ def _record(config: Settings, operation: str, tool_name: str | None, permitted: 
 async def list_mcp_tools(config: Settings) -> MCPToolListResponse:
     try:
         async with (
-            stdio_client(_server_parameters()) as streams,
+            stdio_client(_server_parameters(config)) as streams,
             ClientSession(streams[0], streams[1]) as session,
         ):
             await session.initialize()
@@ -51,8 +65,13 @@ async def list_mcp_tools(config: Settings) -> MCPToolListResponse:
     _record(config, "mcp.list_tools", None, True, "success")
     return MCPToolListResponse(
         tools=[
-            MCPTool(name=tool.name, description=tool.description)
+            MCPTool(
+                name=tool.name,
+                description=tool.description,
+                input_schema=tool.input_schema,
+            )
             for tool in discovered.tools
+            if tool.name in ALLOWED_MCP_TOOLS
         ]
     )
 
@@ -68,7 +87,7 @@ async def call_mcp_tool(
 
     try:
         async with (
-            stdio_client(_server_parameters()) as streams,
+            stdio_client(_server_parameters(config)) as streams,
             ClientSession(streams[0], streams[1]) as session,
         ):
             await session.initialize()

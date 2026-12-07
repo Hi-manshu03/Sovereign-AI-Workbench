@@ -23,6 +23,7 @@ def test_settings_load_safe_defaults(clean_settings_environment: None) -> None:
     assert config.debug is False
     assert config.api_host == "127.0.0.1"
     assert config.api_port == 8000
+    assert config.backend_api_url == "http://127.0.0.1:8000"
     assert config.ollama_base_url == "http://127.0.0.1:11434"
     assert config.ollama_model_name == "qwen3:8b"
     assert config.database_url == "sqlite:///./data/sih26117.db"
@@ -41,6 +42,7 @@ def test_settings_read_environment_variables(
     monkeypatch.setenv("DEBUG", "true")
     monkeypatch.setenv("API_HOST", "0.0.0.0")
     monkeypatch.setenv("API_PORT", "9000")
+    monkeypatch.setenv("BACKEND_API_URL", "https://localhost:9001/")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.setenv("OLLAMA_MODEL_NAME", "local-model")
     monkeypatch.setenv("DATABASE_URL", "sqlite:///./test.db")
@@ -55,6 +57,7 @@ def test_settings_read_environment_variables(
     assert config.debug is True
     assert config.api_host == "0.0.0.0"
     assert config.api_port == 9000
+    assert config.backend_api_url == "https://localhost:9001"
     assert config.ollama_base_url == "http://localhost:11434"
     assert config.ollama_model_name == "local-model"
     assert config.database_url == "sqlite:///./test.db"
@@ -87,6 +90,26 @@ def test_settings_reject_non_local_ollama_urls(url: str) -> None:
 def test_settings_accept_loopback_ollama_url() -> None:
     assert Settings(ollama_base_url="http://localhost:11434/").ollama_base_url == (
         "http://localhost:11434"
+    )
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.com:8000",
+        "ftp://127.0.0.1:8000",
+        "http://user@127.0.0.1:8000",
+        "http://127.0.0.1:99999",
+    ],
+)
+def test_settings_reject_non_local_backend_urls(url: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(backend_api_url=url)
+
+
+def test_settings_accept_loopback_backend_url() -> None:
+    assert Settings(backend_api_url="http://localhost:9000/").backend_api_url == (
+        "http://localhost:9000"
     )
 
 
