@@ -26,6 +26,7 @@ def test_settings_load_safe_defaults(clean_settings_environment: None) -> None:
     assert config.backend_api_url == "http://127.0.0.1:8000"
     assert config.ollama_base_url == "http://127.0.0.1:11434"
     assert config.ollama_model_name == "qwen3:8b"
+    assert config.inference_timeout_seconds == 600
     assert config.database_url == "sqlite:///./data/sih26117.db"
     assert config.log_level == "INFO"
     assert config.max_upload_size_bytes == 10 * 1024 * 1024
@@ -45,6 +46,7 @@ def test_settings_read_environment_variables(
     monkeypatch.setenv("BACKEND_API_URL", "https://localhost:9001/")
     monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434")
     monkeypatch.setenv("OLLAMA_MODEL_NAME", "local-model")
+    monkeypatch.setenv("INFERENCE_TIMEOUT_SECONDS", "900")
     monkeypatch.setenv("DATABASE_URL", "sqlite:///./test.db")
     monkeypatch.setenv("LOG_LEVEL", "debug")
     monkeypatch.setenv("MAX_UPLOAD_SIZE_BYTES", "2048")
@@ -60,6 +62,7 @@ def test_settings_read_environment_variables(
     assert config.backend_api_url == "https://localhost:9001"
     assert config.ollama_base_url == "http://localhost:11434"
     assert config.ollama_model_name == "local-model"
+    assert config.inference_timeout_seconds == 900
     assert config.database_url == "sqlite:///./test.db"
     assert config.log_level == "DEBUG"
     assert config.max_upload_size_bytes == 2048
@@ -111,6 +114,18 @@ def test_settings_accept_loopback_backend_url() -> None:
     assert Settings(backend_api_url="http://localhost:9000/").backend_api_url == (
         "http://localhost:9000"
     )
+
+
+@pytest.mark.parametrize("timeout", ["0", "-1", "3601", "nan"])
+def test_settings_reject_invalid_inference_timeout(
+    clean_settings_environment: None,
+    monkeypatch: pytest.MonkeyPatch,
+    timeout: str,
+) -> None:
+    monkeypatch.setenv("INFERENCE_TIMEOUT_SECONDS", timeout)
+
+    with pytest.raises(ValidationError):
+        Settings.from_environment()
 
 
 def test_logging_uses_configured_level_and_format() -> None:

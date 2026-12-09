@@ -77,7 +77,9 @@ async def generate_chat(config: Settings, prompt: str, model: str | None) -> Cha
                 semaphore_wait_ms = int((time.perf_counter() - started_at) * 1000)
                 http_started_at = time.perf_counter()
                 try:
-                    async with httpx.AsyncClient(timeout=120.0) as client:
+                    async with httpx.AsyncClient(
+                        timeout=config.inference_timeout_seconds
+                    ) as client:
                         response = await client.post(
                             f"{config.ollama_base_url}/api/generate",
                             json=payload,
@@ -93,11 +95,12 @@ async def generate_chat(config: Settings, prompt: str, model: str | None) -> Cha
                 extra={
                     "ollama_model": selected_model,
                     "error_type": type(exc).__name__,
-                    "timeout_seconds": 120,
+                    "timeout_seconds": config.inference_timeout_seconds,
                 },
             )
             raise ServiceUnavailableError(
-                "Ollama did not complete generation within the 120-second request timeout."
+                "Local Ollama inference did not complete within "
+                f"{config.inference_timeout_seconds:g} seconds."
             ) from None
         except httpx.HTTPStatusError as exc:
             status_code = exc.response.status_code

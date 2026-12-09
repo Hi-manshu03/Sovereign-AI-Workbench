@@ -117,6 +117,7 @@ def test_generation_reports_http_errors_safely(
 
 def test_generation_handles_request_timeout(monkeypatch, caplog) -> None:
     caplog.set_level("INFO", logger=ollama.__name__)
+    config = Settings(inference_timeout_seconds=900)
 
     class Client:
         async def __aenter__(self):
@@ -130,15 +131,18 @@ def test_generation_handles_request_timeout(monkeypatch, caplog) -> None:
 
     monkeypatch.setattr(ollama.httpx, "AsyncClient", lambda **_kwargs: Client())
 
-    with pytest.raises(ServiceUnavailableError, match="120-second request timeout"):
-        asyncio.run(ollama.generate_chat(Settings(), "hello", "qwen3:8b"))
+    with pytest.raises(
+        ServiceUnavailableError,
+        match="Local Ollama inference did not complete within 900 seconds",
+    ):
+        asyncio.run(ollama.generate_chat(config, "hello", "qwen3:8b"))
 
     error_record = next(
         record for record in caplog.records if record.msg == "Ollama generation timed out"
     )
     assert error_record.ollama_model == "qwen3:8b"
     assert error_record.error_type == "ReadTimeout"
-    assert error_record.timeout_seconds == 120
+    assert error_record.timeout_seconds == 900
     diagnostics = next(
         record
         for record in caplog.records
@@ -146,6 +150,41 @@ def test_generation_handles_request_timeout(monkeypatch, caplog) -> None:
     )
     assert diagnostics.http_duration_ms is not None
     assert diagnostics.total_duration_ms >= diagnostics.http_duration_ms
+
+
+def test_generation_uses_configured_timeout_for_ollama_client(monkeypatch) -> None:
+    client_timeouts: list[float] = []
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def post(self, _url, *, json, **_kwargs):
+            request = httpx.Request("POST", "http://localhost/api/generate")
+            return httpx.Response(
+                200,
+                json={"response": "ok", "model": json["model"]},
+                request=request,
+            )
+
+    def create_client(**kwargs):
+        client_timeouts.append(kwargs["timeout"])
+        return Client()
+
+    monkeypatch.setattr(ollama.httpx, "AsyncClient", create_client)
+    result = asyncio.run(
+        ollama.generate_chat(
+            Settings(inference_timeout_seconds=300),
+            "hello",
+            "qwen3:8b",
+        )
+    )
+
+    assert client_timeouts == [300]
+    assert result.response == "ok"
 
 
 def test_generation_handles_connection_error(monkeypatch, caplog) -> None:

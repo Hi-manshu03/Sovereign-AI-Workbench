@@ -1,6 +1,7 @@
 """Streamlit interface for the local Sovereign AI Workbench API."""
 
 import base64
+import math
 import os
 from email.message import Message
 from pathlib import Path
@@ -10,6 +11,18 @@ import httpx
 import streamlit as st
 
 API_URL = os.getenv("SIH_API_URL", "http://127.0.0.1:8000")
+INFERENCE_TIMEOUT_SECONDS = float(os.getenv("INFERENCE_TIMEOUT_SECONDS", "600"))
+API_TIMEOUT_GRACE_SECONDS = float(os.getenv("API_TIMEOUT_GRACE_SECONDS", "60"))
+if (
+    not math.isfinite(INFERENCE_TIMEOUT_SECONDS)
+    or not 0 < INFERENCE_TIMEOUT_SECONDS <= 3600
+):
+    raise ValueError(
+        "INFERENCE_TIMEOUT_SECONDS must be greater than 0 and at most 3600."
+    )
+if not math.isfinite(API_TIMEOUT_GRACE_SECONDS) or API_TIMEOUT_GRACE_SECONDS <= 0:
+    raise ValueError("API_TIMEOUT_GRACE_SECONDS must be a positive number.")
+API_REQUEST_TIMEOUT_SECONDS = INFERENCE_TIMEOUT_SECONDS + API_TIMEOUT_GRACE_SECONDS
 SECTIONS = [
     "Dashboard",
     "AI Workspace",
@@ -18,6 +31,7 @@ SECTIONS = [
     "MCP Tools",
     "ML & Routing",
     "Export Center",
+    "About",
 ]
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STYLESHEET = PROJECT_ROOT / "frontend" / "styles" / "dashboard.css"
@@ -248,6 +262,18 @@ def _load_audit_events() -> list[dict[str, Any]]:
 
 
 def _error_detail(error: Exception) -> str:
+    if isinstance(error, httpx.ReadTimeout):
+        return (
+            "Timed out waiting for an API response after "
+            f"{API_REQUEST_TIMEOUT_SECONDS:g} seconds. The backend may still be "
+            "processing; check its logs before retrying."
+        )
+    if isinstance(error, httpx.TimeoutException):
+        return (
+            f"The API {type(error).__name__} timed out after "
+            f"{API_REQUEST_TIMEOUT_SECONDS:g} seconds. Check backend availability "
+            "before retrying."
+        )
     if isinstance(error, httpx.HTTPStatusError):
         try:
             payload = error.response.json()
@@ -311,19 +337,20 @@ with st.sidebar:
         label_visibility="collapsed",
     )
 
-    st.markdown("**System overview**")
-    st.caption(
-        "Backend "
-        + ("Online" if health is not None else "Unavailable")
-        + " · Ollama "
-        + (
-            "Ready"
-            if health is not None
-            and health.get("ollama_status") == "available"
-            else "Unavailable"
+    with st.container(key="sidebar_status"):
+        st.markdown("**System overview**")
+        st.caption(
+            "Backend "
+            + ("Online" if health is not None else "Unavailable")
+            + " · Ollama "
+            + (
+                "Ready"
+                if health is not None
+                and health.get("ollama_status") == "available"
+                else "Unavailable"
+            )
         )
-    )
-    st.caption(f"API target · {API_URL}")
+        st.caption(f"API target · {API_URL}")
 
     sidebar_image = _data_image(SIDEBAR_IMAGE)
     with st.container(key="sidebar_art"):
@@ -337,7 +364,7 @@ with st.sidebar:
             st.caption("Blueprint illustration unavailable.")
 
 header_title, header_status = st.columns([5, 1], vertical_alignment="bottom")
-with header_title:
+with header_title, st.container(key="workbench_brand_heading"):
     st.markdown("### Sovereign AI Workbench")
 with header_status:
     if health is not None and health.get("status") == "ok":
@@ -682,7 +709,7 @@ elif section == "AI Workspace":
                         result = _request_json(
                             "POST",
                             "/agent/run",
-                            120.0,
+                            API_REQUEST_TIMEOUT_SECONDS,
                             json={"request": agent_request, "tools": requested_tools},
                         )
                     if not isinstance(result, dict):
@@ -772,7 +799,10 @@ elif section == "AI Workspace":
             try:
                 with st.spinner("Generating chat response..."):
                     result = _request_json(
-                        "POST", "/chat", 120.0, json={"prompt": prompt}
+                        "POST",
+                        "/chat",
+                        API_REQUEST_TIMEOUT_SECONDS,
+                        json={"prompt": prompt},
                     )
                 if not isinstance(result, dict):
                     raise TypeError("The chat response did not contain an object.")
@@ -1167,4 +1197,127 @@ elif section == "Export Center":
             mime=generated_export["mime"],
             key="download_generated_document",
             icon=":material/download:",
+        )
+
+elif section == "About":
+    st.header("About")
+    st.caption("Project overview, architecture, and guidance for using the workbench.")
+
+    st.subheader("Project overview")
+    with st.container(border=True):
+        st.markdown(
+            "**Sovereign AI Workbench** is a privacy-focused, locally operated "
+            "Agentic AI platform for industrial intelligence workflows. It brings "
+            "together local language-model inference, supervised task routing, "
+            "document retrieval, and explicit tool execution in one interface."
+        )
+        st.markdown(
+            "Its objective is to help users explore operational questions and "
+            "local reference documents, while keeping inference and document "
+            "processing on the configured local services. It is an integrated "
+            "demonstration, not a production-ready deployment."
+        )
+
+    st.subheader("Key capabilities")
+    st.markdown(
+        """
+        - **Agentic AI workflows:** classify a request, select a model, optionally
+          retrieve relevant passages or execute explicitly requested MCP tools,
+          then produce a response.
+        - **Document upload and processing:** extract text from TXT, PDF, DOCX,
+          and XLSX files and retain document records and chunks locally.
+        - **Local RAG/document retrieval:** rank stored text chunks using TF-IDF
+          and cosine similarity.
+        - **MCP tool integration:** discover permitted tools over local STDIO
+          and invoke them explicitly from the workspace or MCP page.
+        - **Supervised task classification:** use the trained TF-IDF and
+          LinearSVC pipeline to classify supported request categories.
+        - **Intelligent model routing:** choose a configured Ollama model based
+          on the predicted task category.
+        - **SQLite records and audit logging:** persist document metadata,
+          chunks, and MCP discovery/execution outcomes.
+        """
+    )
+
+    st.subheader("System architecture")
+    with st.container(border=True):
+        st.mermaid_chart(
+            """
+            flowchart TB
+                UI[Streamlit frontend] -->|HTTP JSON| API[FastAPI backend]
+                API --> AG[Agent workflow]
+                API -->|ML endpoint| CL[TF-IDF + LinearSVC classifier]
+                AG --> CL
+                CL --> ROUTER[Model router]
+                ROUTER -->|selected model| OLLAMA[Ollama local inference]
+                API -->|upload and search| RAG[Local document retrieval / RAG]
+                AG -->|retrieval task categories| RAG
+                RAG -->|read and write document chunks| DB[(Local SQLite)]
+                RAG -->|store uploaded originals| FILES[Local upload directory]
+                API -->|explicit MCP calls| CLIENT[MCP client]
+                AG -->|explicit tool requests| CLIENT
+                CLIENT -->|STDIO| SERVER[MCP server]
+                SERVER -->|permitted local API requests| API
+                CLIENT -->|discovery and execution outcomes| DB
+            """,
+            alt=(
+                "Architecture showing Streamlit calling FastAPI, whose agent workflow "
+                "uses the classifier, model router, Ollama, local RAG, and explicit "
+                "MCP client and server calls; document records and MCP audit events "
+                "are stored in SQLite."
+            ),
+        )
+        st.caption(
+            "The agent retrieves passages for document-analysis and knowledge-retrieval "
+            "categories; MCP tool execution requires an explicit request."
+        )
+
+    st.subheader("How to use the platform")
+    st.markdown(
+        """
+        1. **Dashboard:** start here to check backend/Ollama availability, review
+           indexed-document and tool counts, and use the quick actions.
+        2. **AI Workspace:** enter a request and run the agent; optionally select
+           one discovered MCP tool and provide its arguments. Use Direct chat for
+           a prompt sent to the configured local model without the agent workflow.
+        3. **Knowledge Base:** upload a TXT, PDF, DOCX, or XLSX file, then review
+           its indexed record and processing status.
+        4. **Knowledge Retrieval:** enter a query to find relevant passages in
+           indexed documents and inspect their source document and chunk.
+        5. **MCP Tools:** choose a discovered permitted tool, fill in its inputs,
+           and run it explicitly; inspect the returned result.
+        6. **ML & Routing:** enter sample text to see its predicted task category
+           and selected model; classifier metrics are shown when available.
+        7. **Export Center:** enter a title and content, choose DOCX, XLSX, PDF,
+           or PPTX, generate the file, and download it.
+        """
+    )
+
+    st.subheader("Technology stack")
+    st.markdown(
+        """
+        - **Language and UI:** Python and Streamlit
+        - **API and local inference:** FastAPI and Ollama
+        - **Classification and retrieval:** scikit-learn, TF-IDF, LinearSVC, and
+          cosine-similarity-based local RAG
+        - **Tool integration:** MCP Python SDK using STDIO transport
+        - **Persistence:** SQLite for document/chunk records and MCP audit events
+        - **Document extraction:** PyMuPDF, python-docx, and openpyxl
+        """
+    )
+
+    st.subheader("Privacy and local processing")
+    with st.container(border=True):
+        st.markdown(
+            "The application is configured to use loopback FastAPI and Ollama "
+            "services by default. Document extraction and retrieval use the "
+            "configured local data directory and SQLite database; language-model "
+            "generation is sent to the configured Ollama service. MCP discovery "
+            "and tool outcomes are recorded in the SQLite audit log."
+        )
+        st.caption(
+            "Local operation depends on deployment configuration. This interface "
+            "does not establish network isolation, authentication, or a security "
+            "guarantee; review service URLs, access controls, and host configuration "
+            "before using sensitive data."
         )

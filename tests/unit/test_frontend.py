@@ -101,6 +101,41 @@ class _FakeClient:
         raise AssertionError(f"Unexpected frontend request: {method} {url}")
 
 
+class _InferenceFakeClient(_FakeClient):
+    requests: ClassVar[list[tuple[str, float]]] = []
+    timeout_chat = False
+
+    def __init__(self, *args, **kwargs) -> None:
+        self.timeout = kwargs["timeout"]
+
+    def request(self, method, url, **kwargs):
+        if url.endswith("/chat"):
+            self.requests.append(("/chat", self.timeout))
+            if self.timeout_chat:
+                raise httpx.ReadTimeout("client timeout")
+            return _FakeResponse(
+                {
+                    "response": "Short chat response",
+                    "model": "qwen3:8b",
+                    "latency_ms": 1,
+                }
+            )
+        if url.endswith("/agent/run"):
+            self.requests.append(("/agent/run", self.timeout))
+            return _FakeResponse(
+                {
+                    "predicted_task_category": "general_qa",
+                    "selected_model": "qwen3:8b",
+                    "execution_duration_ms": 1,
+                    "retrieved_sources": [],
+                    "tools_executed": [],
+                    "warnings": [],
+                    "final_answer": "Short agent response",
+                }
+            )
+        return super().request(method, url, **kwargs)
+
+
 def test_form_submits_allow_empty_input_and_show_validation(monkeypatch) -> None:
     monkeypatch.setenv("SIH_API_URL", "http://127.0.0.1:1")
     app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
@@ -154,6 +189,83 @@ def test_form_submits_allow_empty_input_and_show_validation(monkeypatch) -> None
     app.radio(key="sidebar_section").set_value("Knowledge Base").run()
     assert not app.exception
     assert any(item.value == "Document upload completed." for item in app.success)
+
+
+def test_chat_and_agent_use_shared_configured_timeout(monkeypatch) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setenv("INFERENCE_TIMEOUT_SECONDS", "300")
+    monkeypatch.setenv("API_TIMEOUT_GRACE_SECONDS", "45")
+    monkeypatch.setattr(httpx, "Client", _InferenceFakeClient)
+    _InferenceFakeClient.requests = []
+    _InferenceFakeClient.timeout_chat = False
+    st.cache_data.clear()
+
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    app.radio(key="sidebar_section").set_value("AI Workspace").run()
+
+    app.text_area(key="chat_prompt").set_value("Say hello briefly")
+    app.button(key="send_chat").click().run()
+    assert any("Short chat response" in item.value for item in app.markdown)
+
+    app.text_area(key="agent_request").set_value("Explain maintenance briefly")
+    app.button(key="run_agent").click().run()
+    assert any("Short agent response" in item.value for item in app.markdown)
+
+    assert _InferenceFakeClient.requests == [("/chat", 345), ("/agent/run", 345)]
+    assert not app.exception
+
+
+def test_frontend_timeout_reports_that_backend_may_still_be_processing(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setenv("INFERENCE_TIMEOUT_SECONDS", "300")
+    monkeypatch.setenv("API_TIMEOUT_GRACE_SECONDS", "45")
+    monkeypatch.setattr(httpx, "Client", _InferenceFakeClient)
+    _InferenceFakeClient.requests = []
+    _InferenceFakeClient.timeout_chat = True
+    st.cache_data.clear()
+
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    app.radio(key="sidebar_section").set_value("AI Workspace").run()
+    app.text_area(key="chat_prompt").set_value("Say hello briefly")
+    app.button(key="send_chat").click().run()
+
+    assert any(
+        "Timed out waiting for an API response after 345 seconds" in item.value
+        and "backend may still be processing" in item.value
+        for item in app.error
+    )
+    assert not app.exception
+
+
+def test_about_page_is_available_from_navigation(monkeypatch) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setattr(httpx, "Client", _FakeClient)
+    st.cache_data.clear()
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    assert not app.exception
+    assert app.radio(key="sidebar_section").options[-1] == "About"
+
+    app.radio(key="sidebar_section").set_value("About").run()
+
+    assert not app.exception
+    assert app.header[0].value == "About"
+    section_headings = "\n".join(item.value for item in app.subheader)
+    assert all(
+        section in section_headings
+        for section in (
+            "Project overview",
+            "Key capabilities",
+            "System architecture",
+            "How to use the platform",
+            "Technology stack",
+            "Privacy and local processing",
+        )
+    )
+    page_text = "\n".join(item.value for item in app.markdown)
+    assert "LinearSVC" in page_text
+    assert "MCP discovery and tool outcomes" in page_text
 
 
 def test_mcp_pages_use_discovered_core_tools_and_arguments(monkeypatch) -> None:

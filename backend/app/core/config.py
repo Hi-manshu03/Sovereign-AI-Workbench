@@ -16,6 +16,7 @@ _ENVIRONMENT_VARIABLES = {
     "backend_api_url": "BACKEND_API_URL",
     "ollama_base_url": "OLLAMA_BASE_URL",
     "ollama_model_name": "OLLAMA_MODEL_NAME",
+    "inference_timeout_seconds": "INFERENCE_TIMEOUT_SECONDS",
     "database_url": "DATABASE_URL",
     "log_level": "LOG_LEVEL",
     "max_upload_size_bytes": "MAX_UPLOAD_SIZE_BYTES",
@@ -36,6 +37,7 @@ class Settings(BaseModel):
     backend_api_url: str = "http://127.0.0.1:8000"
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model_name: str = "qwen3:8b"
+    inference_timeout_seconds: float = Field(default=600.0, gt=0, le=3600)
     database_url: str = "sqlite:///./data/sih26117.db"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     max_upload_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1)

@@ -180,6 +180,16 @@ python -m pip check
 ollama list
 ```
 
+### Configure inference timeouts
+
+Set `INFERENCE_TIMEOUT_SECONDS` in both the backend and Streamlit process
+environments (default: 600; valid range: greater than 0 and at most 3600). It
+controls the Ollama generation read timeout and the frontend's base API wait.
+The frontend waits an additional `API_TIMEOUT_GRACE_SECONDS` (default: 60) for
+agent orchestration and for FastAPI to return its timeout or inference error.
+If a deployment adds a reverse proxy, configure its request timeout to exceed
+the frontend API wait.
+
 ## 7. Local MCP Development
 
 The project includes an initial MCP server prototype.
