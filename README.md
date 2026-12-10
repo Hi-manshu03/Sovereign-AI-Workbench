@@ -238,7 +238,12 @@ TF-IDF index. The index is cached in memory and invalidated when this process in
 a document. Retrieval uses TF-IDF vectors and cosine similarity; it does not use
 semantic embedding models. The Streamlit document panel lists indexed files, displays
 retrieved excerpts and source identifiers, and can submit document questions to the
-central agent. Retrieved document text is marked as untrusted context.
+central agent. The Knowledge Retrieval page can also create bar or line charts from
+explicitly labelled numeric values in retrieved passages. Chart points retain their
+source references; conflicting values, incomparable units, or insufficient
+measurements prevent chart generation. A local Ollama explanation is shown only when
+its numeric values match the extracted measurements. Retrieved document text is
+marked as untrusted context.
 
 PDF text extraction is supported; scanned-PDF OCR is not implemented. SQLite and the
 uploaded files remain local according to configured paths, but network egress and

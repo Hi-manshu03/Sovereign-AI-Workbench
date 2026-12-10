@@ -136,6 +136,46 @@ class _InferenceFakeClient(_FakeClient):
         return super().request(method, url, **kwargs)
 
 
+class _GroundedChartFakeClient(_FakeClient):
+    explanation = (
+        "P-101 normal operating pressure is 18 bar; "
+        "approved pressure is 20 bar."
+    )
+
+    def request(self, method, url, **kwargs):
+        if url.endswith("/rag/search"):
+            return _FakeResponse(
+                {
+                    "results": [
+                        {
+                            "filename": "01_Utility_Operations_Reference.txt",
+                            "document_id": "reference-id",
+                            "chunk_index": 1,
+                            "score": 0.9,
+                            "chunk": (
+                                "UTILITY WATER PUMP P-101 - QUICK REFERENCE\n"
+                                "Normal operating pressure: 18 bar\n"
+                                "Approved operating pressure for this fictional "
+                                "test scenario: 20 bar\n"
+                                "AIR COMPRESSOR AC-202 - QUICK REFERENCE\n"
+                                "Normal operating pressure: 7.5 bar"
+                            ),
+                        }
+                    ],
+                    "retrieval_latency_ms": 1,
+                }
+            )
+        if url.endswith("/chat"):
+            return _FakeResponse(
+                {
+                    "response": self.explanation,
+                    "model": "qwen3:8b",
+                    "latency_ms": 1,
+                }
+            )
+        return super().request(method, url, **kwargs)
+
+
 def test_form_submits_allow_empty_input_and_show_validation(monkeypatch) -> None:
     monkeypatch.setenv("SIH_API_URL", "http://127.0.0.1:1")
     app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
@@ -189,6 +229,54 @@ def test_form_submits_allow_empty_input_and_show_validation(monkeypatch) -> None
     app.radio(key="sidebar_section").set_value("Knowledge Base").run()
     assert not app.exception
     assert any(item.value == "Document upload completed." for item in app.success)
+
+
+def test_grounded_chart_uses_retrieved_values_and_supports_both_chart_types(
+    monkeypatch,
+) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setattr(httpx, "Client", _GroundedChartFakeClient)
+    st.cache_data.clear()
+
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    app.radio(key="sidebar_section").set_value("Knowledge Retrieval").run()
+
+    app.button(key="create_grounded_chart").click().run()
+    assert not app.exception
+    result = app.session_state["grounded_chart_result"]
+    assert [point["value"] for point in result["points"]] == [18, 20]
+    assert len(app.get("vega_lite_chart")) == 1
+    assert any("18 bar" in item.value and "20 bar" in item.value for item in app.markdown)
+    assert any("01_Utility_Operations_Reference.txt" in str(item.value) for item in app.dataframe)
+
+    app.selectbox(key="grounded_chart_type").select("Line chart")
+    app.button(key="create_grounded_chart").click().run()
+    assert not app.exception
+    assert app.session_state["grounded_chart_result"]["chart_type"] == "Line chart"
+    assert len(app.get("vega_lite_chart")) == 1
+
+
+def test_grounded_chart_hides_explanation_with_unretrieved_numbers(monkeypatch) -> None:
+    monkeypatch.setenv("SIH_API_URL", "http://mock-workbench")
+    monkeypatch.setattr(httpx, "Client", _GroundedChartFakeClient)
+    monkeypatch.setattr(
+        _GroundedChartFakeClient,
+        "explanation",
+        "The difference is 2 bar.",
+    )
+    st.cache_data.clear()
+
+    app = AppTest.from_file(str(FRONTEND_APP), default_timeout=15).run()
+    app.radio(key="sidebar_section").set_value("Knowledge Retrieval").run()
+    app.button(key="create_grounded_chart").click().run()
+
+    assert not app.exception
+    assert len(app.get("vega_lite_chart")) == 1
+    assert any(
+        "not present in the retrieved measurements" in item.value
+        for item in app.warning
+    )
+    assert not any("The difference is 2 bar" in item.value for item in app.markdown)
 
 
 def test_chat_and_agent_use_shared_configured_timeout(monkeypatch) -> None:
